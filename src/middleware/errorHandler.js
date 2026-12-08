@@ -1,3 +1,9 @@
+// Friendlier wording for errors raised by Express itself
+const MESSAGES = {
+  'entity.parse.failed': 'The request was not valid JSON.',
+  'entity.too.large': 'The request is too large.',
+};
+
 // Runs when no route matched the request
 export function notFound(req, res) {
   res.status(404).json({ error: 'Not found.' });
@@ -13,6 +19,10 @@ export function errorHandler(error, req, res, next) {
   // Full details go to your terminal only
   if (status >= 500) console.error(error);
 
-    const hide = status >= 500 && !error.expose;
-  const message = hide ? 'Something went wrong on the server.' : error.message;
+  const hide = status >= 500 && !error.expose;
+  const message = hide
+    ? 'Something went wrong on the server.'
+    : MESSAGES[error.type] || error.message;
+
+  res.status(status).json({ error: message });
 }

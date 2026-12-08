@@ -253,3 +253,7 @@ input:focus-visible {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.sources summary {
+  cursor: pointer;
+  color: var(--primary);
+}

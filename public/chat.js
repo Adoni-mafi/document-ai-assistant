@@ -29,13 +29,16 @@ function addMessage(text, kind) {
   return message;
 }
 
+// Each source can be opened to read the exact passage
 function showSources(message, sources) {
   if (sources.length === 0) return;
-  const list = makeElement('ul', '', 'sources');
-  for (const { ref, excerpt } of sources) {
-    list.append(makeElement('li', `${ref}: "${excerpt}..."`));
+  message.append(makeElement('p', 'Sources (click to check):', 'sources'));
+
+  for (const { ref, text } of sources) {
+    const details = makeElement('details', '', 'sources');
+    details.append(makeElement('summary', ref), makeElement('p', text));
+    message.append(details);
   }
-  message.append(makeElement('p', 'Sources:'), list);
 }
 
 // Start fresh for the current document
