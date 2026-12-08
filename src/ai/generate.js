@@ -2,7 +2,7 @@ import { getClient, aiError } from './client.js';
 import { SUMMARY_INSTRUCTIONS, SUMMARY_SCHEMA } from './prompts.js';
 
 // Turn Google's errors into messages a user can act on
-function explain(error) {
+export function explain(error) {
   console.error('Gemini request failed:', error.status, error.message);
   if (error.status === 429) {
     return aiError(429, 'The AI usage limit was reached. Wait a minute and try again.');
