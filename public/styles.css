@@ -1,0 +1,230 @@
+/* 1. Colour system: change a value here and the whole page updates */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --muted: #5b6475;
+  --primary: #3949ab;
+  --primary-dark: #283593;
+  --border: #d5dae6;
+  --sidebar: #1e2547;
+}
+
+/* 2. Base rules */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: system-ui, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 3. Layout: sidebar on the left, content on the right */
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 24px 16px;
+  background: var(--sidebar);
+  color: #ffffff;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar a {
+  color: #ffffff;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.sidebar a:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.content {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 16px 0 8px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.card h2:first-child {
+  margin-top: 0;
+}
+
+ul {
+  padding-left: 20px;
+}
+
+/* 4. Upload area */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+/* app.js adds this class while a file is dragged over the box */
+.drop-zone.dragging {
+  border-color: var(--primary);
+  background: #eef0fb;
+}
+
+.drop-zone label {
+  display: block;
+  color: var(--muted);
+  margin: 8px 0;
+}
+
+.drop-zone input {
+  max-width: 100%;
+}
+
+.status {
+  margin: 12px 0;
+}
+
+/* app.js adds this class to show an error message */
+.status.error {
+  color: #b42318;
+}
+
+.empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* 5. Chat */
+.messages {
+  min-height: 140px;
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chat-form label {
+  grid-column: 1 / -1;
+}
+
+/* 6. Form controls and buttons */
+button,
+input {
+  font: inherit;
+}
+
+input[type="text"] {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Visible outline for people who navigate with the keyboard */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* 7. Small screens: the sidebar becomes a top bar */
+@media (max-width: 700px) {
+  .layout {
+    display: block;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 16px;
+  }
+
+  .brand {
+    margin-bottom: 8px;
+  }
+
+  .sidebar nav {
+    flex-direction: row;
+  }
+
+  .content {
+    padding: 20px 16px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+}
