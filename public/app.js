@@ -84,7 +84,7 @@ async function selectFile(file) {
   }
 
   setBusy(true);
-  showStatus(`Uploading ${file.name}...`);
+  showStatus(`Uploading and reading ${file.name}...`);
   try {
     await removeCurrentDocument(); // one document at a time
 
@@ -95,8 +95,10 @@ async function selectFile(file) {
       body: formData,
     });
 
-    const sizeKB = Math.ceil(currentDocument.size / 1024);
-    showStatus(`Uploaded: ${currentDocument.name} (${sizeKB} KB). Text extraction comes next.`);
+    const { name, sectionCount, characters, skipped } = currentDocument;
+    let message = `Ready: ${name}. Read ${characters} characters in ${sectionCount} part(s).`;
+    if (skipped) message += ` ${skipped} part(s) had no readable text.`;
+    showStatus(message);
   } catch (error) {
     showStatus(error.message, true);
   } finally {

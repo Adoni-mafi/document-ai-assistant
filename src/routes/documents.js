@@ -1,28 +1,35 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { uploadDocument } from '../middleware/upload.js';
+import { extractDocument } from '../extractors/index.js';
 import { addDocument, getDocument, deleteDocument } from '../store/documentStore.js';
 
 const router = Router();
 
-// What the browser is allowed to see (never the file's bytes)
-function publicDetails({ id, name, type, size }) {
-  return { id, name, type, size };
+// What the browser is allowed to see
+function publicDetails({ id, name, type, size, characters, skipped, sections }) {
+  return { id, name, type, size, characters, skipped, sectionCount: sections.length };
 }
 
 function notBuiltYet(req, res) {
   res.status(501).json({ error: 'This feature is not built yet.' });
 }
 
-router.post('/upload', uploadDocument, (req, res) => {
+router.post('/upload', uploadDocument, async (req, res) => {
   const { originalname, size, buffer } = req.file;
+  const type = path.extname(originalname).slice(1).toLowerCase();
+
+  // If this throws, Express 5 passes the error to our error handler
+  const { sections, characters, skipped } = await extractDocument(type, buffer);
 
   const document = addDocument({
     // The name is for display only. It is never used as a file path.
     name: originalname.replace(/\p{Cc}/gu, '').slice(-120),
-    type: path.extname(originalname).slice(1).toLowerCase(),
+    type,
     size,
-    buffer, // Milestone 5 will extract text from this
+    sections, // we keep the text, not the original file
+    characters,
+    skipped,
   });
 
   res.status(201).json(publicDetails(document));
@@ -31,7 +38,7 @@ router.post('/upload', uploadDocument, (req, res) => {
 router.get('/:id', (req, res) => {
   const document = getDocument(req.params.id);
   if (!document) return res.status(404).json({ error: 'Document not found.' });
-  res.json(publicDetails(document));
+  res.json({ ...publicDetails(document), sections: document.sections });
 });
 
 router.delete('/:id', (req, res) => {
