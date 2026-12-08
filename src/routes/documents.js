@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { generateSummary } from '../ai/generate.js';
 import { Router } from 'express';
 import { uploadDocument } from '../middleware/upload.js';
 import { extractDocument } from '../extractors/index.js';
@@ -35,10 +36,13 @@ router.post('/upload', uploadDocument, async (req, res) => {
   res.status(201).json(publicDetails(document));
 });
 
-router.get('/:id', (req, res) => {
+router.get('/:id/summary', async (req, res) => {
   const document = getDocument(req.params.id);
   if (!document) return res.status(404).json({ error: 'Document not found.' });
-  res.json({ ...publicDetails(document), sections: document.sections });
+
+  // Generate once, then reuse, to save your free quota
+  document.summary ??= await generateSummary(document.sections);
+  res.json(document.summary);
 });
 
 router.delete('/:id', (req, res) => {

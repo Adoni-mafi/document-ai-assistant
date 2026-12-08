@@ -13,6 +13,6 @@ export function errorHandler(error, req, res, next) {
   // Full details go to your terminal only
   if (status >= 500) console.error(error);
 
-  const message = status >= 500 ? 'Something went wrong on the server.' : error.message;
-  res.status(status).json({ error: message });
+    const hide = status >= 500 && !error.expose;
+  const message = hide ? 'Something went wrong on the server.' : error.message;
 }

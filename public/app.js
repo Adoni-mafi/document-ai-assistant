@@ -72,7 +72,6 @@ async function removeCurrentDocument() {
   }
   currentDocument = null;
 }
-
 // 9. Check a file, then upload it
 async function selectFile(file) {
   const problem = findProblem(file);
@@ -99,6 +98,7 @@ async function selectFile(file) {
     let message = `Ready: ${name}. Read ${characters} characters in ${sectionCount} part(s).`;
     if (skipped) message += ` ${skipped} part(s) had no readable text.`;
     showStatus(message);
+    await loadSummary(currentDocument.id);
   } catch (error) {
     showStatus(error.message, true);
   } finally {
@@ -129,7 +129,8 @@ removeBtn.addEventListener('click', async () => {
 window.addEventListener('dragover', (event) => event.preventDefault());
 window.addEventListener('drop', (event) => event.preventDefault());
 
-dropZone.addEventListener('dragover', () => {
+dropZone.addEventListener('dragover', (event) => {
+  event.preventDefault(); // tells the browser a drop is allowed here
   dropZone.classList.add('dragging');
 });
 
@@ -145,6 +146,7 @@ dropZone.addEventListener('drop', (event) => {
   dropZone.classList.remove('dragging');
 
   const files = event.dataTransfer.files;
+  console.log('Dropped files:', files.length, 'Busy:', busy); // temporary
   if (busy || files.length === 0) return;
 
   if (files.length > 1) {
