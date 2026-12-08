@@ -228,3 +228,28 @@ input:focus-visible {
     padding: 16px;
   }
 }
+/* 8. Chat messages */
+.message {
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  white-space: pre-wrap;
+}
+
+.message.user {
+  background: #eef0fb;
+  margin-left: 15%;
+}
+
+.message.assistant {
+  border: 1px solid var(--border);
+}
+
+.sources {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

@@ -2,13 +2,16 @@ import path from 'node:path';
 import { Router } from 'express';
 import { uploadDocument } from '../middleware/upload.js';
 import { extractDocument } from '../extractors/index.js';
-import { generateSummary } from '../ai/generate.js';
+import { generateSummary, generateAnswer } from '../ai/generate.js';
 import { chunkSections } from '../rag/chunker.js';
 import { embedChunks, embedQuestion } from '../rag/embeddings.js';
 import { findRelevant } from '../rag/retriever.js';
 import { addDocument, getDocument, deleteDocument } from '../store/documentStore.js';
 
 const router = Router();
+
+// Up to this many chunks, the whole document is sent and no search is needed
+const SMALL_DOCUMENT_CHUNKS = 8;
 
 // What the browser is allowed to see
 function publicDetails({ id, name, type, size, characters, skipped, sections }) {
@@ -52,21 +55,24 @@ router.get('/:id/summary', loadDocument, async (req, res) => {
   res.json(req.document.summary);
 });
 
-// Shows which passages match a question. No answer is written yet.
-router.post('/:id/search', loadDocument, async (req, res) => {
-  const question = req.body?.question;
-  if (typeof question !== 'string' || !question.trim() || question.length > 500) {
+// Choose the evidence for one question, from this document only
+async function findEvidence(document, question) {
+  const chunks = chunkSections(document.sections);
+  if (chunks.length <= SMALL_DOCUMENT_CHUNKS) return chunks;
+
+  // Build the index on first use, then keep it with the document
+  document.index ??= await embedChunks(chunks);
+  return findRelevant(document.index, await embedQuestion(question));
+}
+
+router.post('/:id/chat', loadDocument, async (req, res) => {
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  if (!question || question.length > 500) {
     return res.status(400).json({ error: 'Send a question of 1 to 500 characters.' });
   }
 
-  // Build this document's index on first use, then keep it with the document
-  req.document.index ??= await embedChunks(chunkSections(req.document.sections));
-
-  const questionVector = await embedQuestion(question.trim());
-  res.json({
-    totalChunks: req.document.index.length,
-    results: findRelevant(req.document.index, questionVector),
-  });
+  const evidence = await findEvidence(req.document, question);
+  res.json(await generateAnswer(question, evidence));
 });
 
 router.delete('/:id', (req, res) => {
@@ -74,10 +80,6 @@ router.delete('/:id', (req, res) => {
     return res.status(404).json({ error: 'Document not found.' });
   }
   res.status(204).end();
-});
-
-router.post('/:id/chat', (req, res) => {
-  res.status(501).json({ error: 'This feature is not built yet.' }); // Milestone 8
 });
 
 export default router;

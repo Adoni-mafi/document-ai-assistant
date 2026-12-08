@@ -71,7 +71,10 @@ async function removeCurrentDocument() {
     if (error.status !== 404) throw error;
   }
   currentDocument = null;
+  clearSummary();
+  resetChat();
 }
+
 // 9. Check a file, then upload it
 async function selectFile(file) {
   const problem = findProblem(file);
@@ -98,6 +101,7 @@ async function selectFile(file) {
     let message = `Ready: ${name}. Read ${characters} characters in ${sectionCount} part(s).`;
     if (skipped) message += ` ${skipped} part(s) had no readable text.`;
     showStatus(message);
+    enableChat(currentDocument.id);
     await loadSummary(currentDocument.id);
   } catch (error) {
     showStatus(error.message, true);
@@ -106,7 +110,6 @@ async function selectFile(file) {
     setBusy(false);
   }
 }
-
 // 10. Events: react to what the user does
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
