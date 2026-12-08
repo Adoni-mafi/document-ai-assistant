@@ -9,7 +9,8 @@ const statusText = document.getElementById('status');
 const removeBtn = document.getElementById('remove-btn');
 
 // 3. State: what the app currently remembers
-let selectedFile = null;
+let currentDocument = null; // { id, name, type, size } from the server
+let busy = false;           // true while waiting for the server
 
 // 4. Show a message to the user
 function showStatus(message, isError = false) {
@@ -33,38 +34,93 @@ function findProblem(file) {
   return null;
 }
 
-// 6. Forget the current file
-function clearSelection() {
-  selectedFile = null;
-  fileInput.value = '';
-  removeBtn.disabled = true;
+// 6. Lock the controls while a request is running
+function setBusy(value) {
+  busy = value;
+  fileInput.disabled = value;
+  removeBtn.disabled = value || !currentDocument;
 }
 
-// 7. Handle a file from either the picker or drag-and-drop
-function selectFile(file) {
-  const problem = findProblem(file);
+// 7. Send a request. Throws an Error with a readable message if it fails.
+async function callServer(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error('Cannot reach the server. Is it running?');
+  }
 
+  if (response.status === 204) return null; // success with no content
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || 'The request failed.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+// 8. Delete the current document on the server and forget it
+async function removeCurrentDocument() {
+  if (!currentDocument) return;
+  try {
+    await callServer(`/api/documents/${currentDocument.id}`, { method: 'DELETE' });
+  } catch (error) {
+    // 404 means the server no longer has it, which is fine
+    if (error.status !== 404) throw error;
+  }
+  currentDocument = null;
+}
+
+// 9. Check a file, then upload it
+async function selectFile(file) {
+  const problem = findProblem(file);
   if (problem) {
-    clearSelection();
-    showStatus(problem, true);
+    fileInput.value = '';
+    const kept = currentDocument ? ` Still using ${currentDocument.name}.` : '';
+    showStatus(problem + kept, true);
     return;
   }
 
-  selectedFile = file;
-  removeBtn.disabled = false;
-  const sizeKB = Math.ceil(file.size / 1024);
-  showStatus(`Selected: ${file.name} (${sizeKB} KB). Not uploaded yet: the server comes later.`);
+  setBusy(true);
+  showStatus(`Uploading ${file.name}...`);
+  try {
+    await removeCurrentDocument(); // one document at a time
+
+    const formData = new FormData();
+    formData.append('document', file); // same name the server expects
+    currentDocument = await callServer('/api/documents/upload', {
+      method: 'POST',
+      body: formData,
+    });
+
+    const sizeKB = Math.ceil(currentDocument.size / 1024);
+    showStatus(`Uploaded: ${currentDocument.name} (${sizeKB} KB). Text extraction comes next.`);
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
+    fileInput.value = '';
+    setBusy(false);
+  }
 }
 
-// 8. Events: react to what the user does
+// 10. Events: react to what the user does
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
   if (file) selectFile(file);
 });
 
-removeBtn.addEventListener('click', () => {
-  clearSelection();
-  showStatus('No document selected.');
+removeBtn.addEventListener('click', async () => {
+  setBusy(true);
+  try {
+    await removeCurrentDocument();
+    showStatus('No document selected.');
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
+    setBusy(false);
+  }
 });
 
 // By default the browser opens a dropped file. Stop that everywhere.
@@ -87,9 +143,8 @@ dropZone.addEventListener('drop', (event) => {
   dropZone.classList.remove('dragging');
 
   const files = event.dataTransfer.files;
-  if (files.length === 0) return;
+  if (busy || files.length === 0) return;
 
-  clearSelection();
   if (files.length > 1) {
     showStatus('Please drop one file at a time.', true);
     return;
