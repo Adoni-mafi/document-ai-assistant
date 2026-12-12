@@ -8,11 +8,18 @@ Upload a PDF, DOCX or PPTX file, get a summary, and ask questions about it.
 - Says when the information is not found
 
 ## Setup
-1. Install Node.js 22 or newer
-2. Run `npm install`
+1. Install Node.js 22.22 or newer
+2. Run `npm install` and `npm install --prefix client`
 3. Copy `.env.example` to `.env` and add your Gemini API key
-4. Run `npm start` and open http://localhost:3000
-5. Run tests with `npm test`
+4. Run `npm run db:setup` to create the database
+5. Run `npm run dev`, and `npm run client` in a second terminal
+6. Open http://localhost:5173
+
+For one server instead: `npm run build`, `npm start`, then http://localhost:3000.
+Run tests with `npm test`.
+
+The database and uploaded files are kept in `storage/`, which is not in Git.
+On a host, that folder must be on a persistent disk.
 
 ## How it works
 1. The server validates the file and extracts its text
@@ -22,13 +29,13 @@ Upload a PDF, DOCX or PPTX file, get a summary, and ask questions about it.
 5. Gemini answers from that evidence and the server attaches the sources
 
 ## Built with
-HTML, CSS, JavaScript, Node.js, Express, Multer, unpdf, mammoth,
-JSZip, fast-xml-parser, Google Gemini
+React, Vite, React Router, Node.js, Express, SQLite, Prisma, Multer, unpdf,
+mammoth, JSZip, fast-xml-parser, Google Gemini
 
 ## Limitations
 - AI answers can be wrong; check the sources
 - No OCR, so scanned documents are not supported
-- Data is held in memory and lost on restart
-- No user accounts; for local use only
+- Each question is answered on its own; follow-ups do not use chat history yet
+- No password reset or email verification
 - Prompt injection is reduced, not eliminated
 - Document text is sent to Google; do not upload private files

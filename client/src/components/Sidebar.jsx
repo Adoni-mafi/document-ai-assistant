@@ -1,61 +1,73 @@
-import { NavLink, useNavigate } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
+import { newThreadKey } from '../state/useWorkspace.js';
 
-export default function Sidebar({ store, open, onClose }) {
-  const { documents, selected, select, remove, newConversation } = store;
+export default function Sidebar({ store, auth, open, onClose }) {
+  const { documents, conversations, removeDocument, removeConversation, dropThread } = store;
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [, section, id] = pathname.split('/');
 
-  // Go to the chat page and close the mobile menu
-  function showChat(action) {
-    action();
-    navigate('/');
+  // The document behind what is on screen, if any
+  const currentDocumentId = section === 'documents'
+    ? id
+    : conversations.find((c) => section === 'chats' && c.id === id)?.documentId;
+
+  function newConversation() {
+    if (currentDocumentId) dropThread(newThreadKey(currentDocumentId));
+    navigate(currentDocumentId ? `/documents/${currentDocumentId}` : '/');
     onClose();
   }
+
+  async function remove(kind, item, label) {
+    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+    await (kind === 'documents' ? removeDocument(item) : removeConversation(item));
+    if (section === kind && id === item) navigate('/');
+  }
+
+  const list = (kind, items, nameOf) => (
+    <ul className="item-list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <NavLink to={`/${kind}/${item.id}`} title={nameOf(item)} onClick={onClose}>{nameOf(item)}</NavLink>
+          <button type="button" aria-label={`Delete ${nameOf(item)}`} onClick={() => remove(kind, item.id, nameOf(item))}>
+            ✕
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <aside className={open ? 'sidebar open' : 'sidebar'}>
       <p className="brand">📄 DocAssist</p>
-
-      <button
-        type="button"
-        className="new-chat"
-        disabled={!selected}
-        onClick={() => showChat(() => newConversation(selected.id))}
-      >
-        + New conversation
-      </button>
+      <button type="button" className="new-chat" onClick={newConversation}>+ New conversation</button>
 
       <h2>Conversation history</h2>
-      <p className="hint">Saved chats arrive with accounts (Phase 4).</p>
+      {conversations.length === 0 && <p className="hint">Your chats are saved here.</p>}
+      {list('chats', conversations, (chat) => chat.title)}
 
       <h2>Documents</h2>
-      {documents.length === 0 && <p className="hint">No documents yet.</p>}
-      <ul className="doc-list">
-        {documents.map((doc) => (
-          <li key={doc.id} className={doc.id === selected?.id ? 'active' : ''}>
-            <button
-              type="button"
-              className="doc-name"
-              aria-current={doc.id === selected?.id}
-              title={doc.name}
-              onClick={() => showChat(() => select(doc.id))}
-            >
-              {doc.name}
-            </button>
-            <button type="button" className="doc-remove" aria-label={`Remove ${doc.name}`} onClick={() => remove(doc.id)}>
-              ✕
-            </button>
-          </li>
-        ))}
-      </ul>
-      {documents.length > 0 && (
-        <button type="button" className="link-btn" onClick={() => showChat(() => select(null))}>
-          + Add another document
-        </button>
-      )}
+      {documents?.length === 0 && <p className="hint">No documents yet.</p>}
+      {list('documents', documents ?? [], (doc) => doc.name)}
+      <NavLink to="/" end className="side-link" onClick={onClose}>+ Upload a document</NavLink>
 
       <div className="sidebar-bottom">
-        <NavLink to="/settings" onClick={onClose}>Settings</NavLink>
-        <p className="hint">Profile and logout arrive in Phase 4.</p>
+        <p className="profile" title={auth.user.email}>👤 {auth.user.name}</p>
+        <NavLink to="/settings" className="side-link" onClick={onClose}>Settings</NavLink>
+        <button
+          type="button"
+          className="side-link"
+          onClick={async () => {
+            try {
+              await auth.logout();
+              navigate('/login');
+            } catch (error) {
+              window.alert(error.message);
+            }
+          }}
+        >
+          Logout
+        </button>
       </div>
     </aside>
   );

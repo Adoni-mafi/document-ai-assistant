@@ -1,0 +1,2 @@
+# Written by Prisma. Keep this file in Git.
+provider = "sqlite"

@@ -1,20 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import Composer from '../components/Composer.jsx';
 import Message from '../components/Message.jsx';
 import SummaryCard from '../components/SummaryCard.jsx';
 import UploadPanel from '../components/UploadPanel.jsx';
+import { newThreadKey } from '../state/useWorkspace.js';
 
 export default function ChatPage({ store }) {
-  const { selected, upload, error, clearError, addFiles, ask, loadSummary } = store;
+  const { documents, conversations, threads, summaries, upload, error, clearError } = store;
+  const params = useParams();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [dragging, setDragging] = useState(false);
   const bottom = useRef(null);
-  const messageCount = selected?.messages.length ?? 0;
-  const waiting = selected?.waiting ?? false;
+  const currentPath = useRef(pathname);
+  currentPath.current = pathname; // lets a late reply see where the user is now
+
+  // Which chat is this? The address says so.
+  const { conversationId } = params;
+  const conversation = conversations.find((c) => c.id === conversationId);
+  const documentId = conversationId ? conversation?.documentId : params.documentId;
+  const doc = documents?.find((d) => d.id === documentId);
+  const key = conversationId ?? (documentId && newThreadKey(documentId));
+  const thread = threads[key];
+  const messages = thread?.messages ?? [];
+  const waiting = thread?.waiting ?? false;
+
+  const { openConversation } = store;
+  useEffect(() => {
+    if (conversationId && !threads[conversationId]) openConversation(conversationId);
+  }, [conversationId, threads, openConversation]);
 
   // Keep the newest message in view
   useEffect(() => {
-    if (messageCount > 0) bottom.current?.scrollIntoView({ block: 'end' });
-  }, [selected?.id, messageCount, waiting]);
+    if (messages.length > 0) bottom.current?.scrollIntoView({ block: 'end' });
+  }, [key, messages.length, waiting]);
 
   // By default the browser opens a dropped file. Stop that everywhere.
   useEffect(() => {
@@ -26,6 +46,22 @@ export default function ChatPage({ store }) {
       window.removeEventListener('drop', stop);
     };
   }, []);
+
+  async function addFiles(files) {
+    const from = pathname;
+    const id = await store.addFiles(files);
+    if (id && currentPath.current === from) navigate(`/documents/${id}`);
+  }
+
+  async function ask(question) {
+    const from = pathname;
+    const created = await store.ask({ conversationId, documentId }, question);
+    if (created && currentPath.current === from) navigate(`/chats/${created}`, { replace: true });
+  }
+
+  const loading = documents === null;
+  const showWelcome = !loading && !conversationId && !doc;
+  const deletedDocument = conversation && !conversation.documentId;
 
   return (
     <div
@@ -52,8 +88,9 @@ export default function ChatPage({ store }) {
               <button type="button" className="link-btn" onClick={clearError}>Dismiss</button>
             </div>
           )}
+          {loading && <p className="empty">Loading your documents...</p>}
 
-          {!selected && (
+          {showWelcome && (
             <section className="welcome">
               <h2>Welcome</h2>
               <p>Upload a document to get a summary, then ask questions about it. Answers show their sources.</p>
@@ -61,27 +98,30 @@ export default function ChatPage({ store }) {
             </section>
           )}
 
-          {selected && (
-            <>
-              {upload && <UploadPanel upload={upload} onFiles={addFiles} />}
-              <SummaryCard doc={selected} onRetry={() => loadSummary(selected.id, selected.name)} />
-              <div aria-live="polite">
-                {selected.messages.length === 0 && <p className="empty">Ask a question about your document.</p>}
-                {selected.messages.map((message) => <Message key={message.id} message={message} />)}
-              </div>
-              <div ref={bottom} />
-            </>
+          {!showWelcome && upload && <UploadPanel upload={upload} onFiles={addFiles} />}
+
+          {doc && (
+            <SummaryCard
+              key={doc.id}
+              doc={doc}
+              state={summaries[doc.id]}
+              startOpen={!conversationId}
+              onLoad={() => store.loadSummary(doc.id)}
+            />
           )}
+
+          <div aria-live="polite">
+            {doc && messages.length === 0 && !conversationId && <p className="empty">Ask a question about your document.</p>}
+            {thread?.loadError && <p className="error">{thread.loadError}</p>}
+            {messages.map((message) => <Message key={message.id} message={message} />)}
+          </div>
+          {deletedDocument && <p className="hint">The document for this chat was deleted, so it can only be read.</p>}
+          <div ref={bottom} />
         </div>
       </div>
 
       <div className="column">
-        <Composer
-          key={selected?.id ?? 'none'}
-          disabled={!selected}
-          waiting={waiting}
-          onSend={(question) => ask(selected, question)}
-        />
+        <Composer key={key ?? 'none'} disabled={!doc || Boolean(conversationId && !thread)} waiting={waiting} onSend={ask} />
       </div>
     </div>
   );

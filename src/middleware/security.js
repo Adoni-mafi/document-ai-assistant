@@ -10,17 +10,26 @@ export function securityHeaders(req, res, next) {
   next();
 }
 
-// Allow only so many requests per minute from one address
-export function rateLimit(maxPerMinute) {
+// Allow only so many requests per minute from one visitor.
+// By default a visitor is an address; pass keyOf to count per user instead.
+export function rateLimit(maxPerMinute, keyOf = (req) => req.ip) {
   const visitors = new Map();
+
+  // Forget finished minutes so the list does not grow forever
+  setInterval(() => {
+    for (const [key, visitor] of visitors) {
+      if (Date.now() > visitor.resetAt) visitors.delete(key);
+    }
+  }, 60_000).unref();
 
   return (req, res, next) => {
     const now = Date.now();
-    let visitor = visitors.get(req.ip);
+    const key = keyOf(req);
+    let visitor = visitors.get(key);
 
     if (!visitor || now > visitor.resetAt) {
       visitor = { count: 0, resetAt: now + 60_000 };
-      visitors.set(req.ip, visitor);
+      visitors.set(key, visitor);
     }
 
     visitor.count += 1;

@@ -35,18 +35,25 @@ ul, ol { padding-left: 20px; }
 
 /* Sidebar */
 .sidebar { display: flex; flex-direction: column; gap: 6px; padding: 20px 14px; overflow-y: auto; background: var(--sidebar); color: #fff; }
+/* Login and register */
+.auth { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.auth form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; padding: 28px; }
+.auth label { display: flex; flex-direction: column; font-weight: 600; font-size: 0.9rem; }
+.auth input { flex: none; font-weight: 400; }
+.auth a { color: var(--primary); }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
 .brand { font-size: 1.25rem; font-weight: 700; margin-bottom: 10px; }
 .sidebar h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 2px; opacity: 0.7; }
 .sidebar .hint { color: #c5c9de; }
-.doc-list { list-style: none; padding: 0; }
-.doc-list li { display: flex; border-radius: 8px; }
-.doc-list li.active, .doc-list li:hover { background: rgba(255, 255, 255, 0.14); }
-.sidebar .doc-name { flex: 1; min-width: 0; text-align: left; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .doc-remove { background: none; padding: 8px 12px; }
-.sidebar .link-btn { color: #fff; text-align: left; }
+.item-list { list-style: none; padding: 0; }
+.item-list li { display: flex; align-items: center; border-radius: 8px; }
+.item-list li:hover, .item-list li:has(a.active) { background: rgba(255, 255, 255, 0.14); }
+.item-list a { flex: 1; min-width: 0; padding: 8px 12px; color: #fff; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-list button { background: none; padding: 8px 12px; }
+.sidebar .side-link { display: block; width: 100%; text-align: left; color: #fff; text-decoration: none; background: none; padding: 8px 12px; border-radius: 8px; }
+.sidebar a.side-link:hover, .sidebar a.side-link.active, .sidebar button.side-link:hover { background: rgba(255, 255, 255, 0.14); }
+.profile { padding: 4px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-bottom { margin-top: auto; padding-top: 20px; }
-.sidebar-bottom a { display: block; color: #fff; text-decoration: none; padding: 8px 12px; border-radius: 8px; }
-.sidebar-bottom a:hover, .sidebar-bottom a.active { background: rgba(255, 255, 255, 0.14); }
 .menu-btn, .backdrop { display: none; }
 
 /* Cards, upload and summary */
@@ -82,13 +89,12 @@ progress { width: 100%; max-width: 320px; margin-top: 8px; accent-color: var(--p
 
 /* Controls */
 button, input { font: inherit; }
-input[type="text"] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; }
+input[type="text"], input[type="email"], input[type="password"] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; }
 button { min-height: 44px; padding: 8px 16px; border: none; border-radius: 8px; background: var(--primary); color: #fff; cursor: pointer; }
 button:hover:not(:disabled) { background-color: var(--primary-dark); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .sidebar .new-chat { border: 1px solid rgba(255, 255, 255, 0.3); }
 .link-btn, .link-btn:hover:not(:disabled) { background: none; color: var(--primary); }
-.sidebar .doc-name:hover, .sidebar .doc-remove:hover, .sidebar .link-btn:hover { background: none; }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
