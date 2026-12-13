@@ -5,6 +5,21 @@ import { findProblem } from './fileRules.js';
 // A chat that has no saved conversation yet is filed under its document
 export const newThreadKey = (documentId) => `new:${documentId}`;
 
+function attachPendingActions(messages, pendingActions = []) {
+  if (!Array.isArray(pendingActions) || pendingActions.length === 0) return messages;
+  const normalized = pendingActions.map((item) => ({
+    ...item,
+    id: item.pendingActionId ?? item.id,
+    status: item.status ?? 'pending',
+  }));
+  const lastIndex = messages.length - 1;
+  return messages.map((msg, index) =>
+    index === lastIndex && msg.role === 'assistant'
+      ? { ...msg, pendingActions: normalized }
+      : msg,
+  );
+}
+
 // The logged-in user's documents and chats. The database is the real store;
 // this is only what is on screen.
 export function useWorkspace() {
@@ -106,10 +121,15 @@ export function useWorkspace() {
   }, [setThread]);
 
   // Returns the id of a newly created conversation, otherwise null
-  async function ask({ conversationId, documentId }, question) {
+  async function ask({ conversationId, documentId, mode = 'chat' }, question) {
     const key = conversationId ?? newThreadKey(documentId);
     const asked = { id: crypto.randomUUID(), role: 'user', content: question };
-    const waitingReply = { id: crypto.randomUUID(), role: 'assistant', content: 'Searching the document...', pending: true };
+    const waitingReply = {
+      id: crypto.randomUUID(),
+      role: 'assistant',
+      content: mode === 'agent' ? 'Running agent tools...' : 'Searching the document...',
+      pending: true,
+    };
     setThread(key, (thread) => ({ messages: [...thread.messages, asked, waitingReply], waiting: true }));
 
     // Swap the two temporary messages for the real ones
@@ -123,8 +143,8 @@ export function useWorkspace() {
 
     try {
       if (conversationId) {
-        const { messages } = await api.sendMessage(conversationId, question);
-        setThread(key, (thread) => finish(thread, messages));
+        const { messages, pendingActions } = await api.sendMessage(conversationId, question, mode);
+        setThread(key, (thread) => finish(thread, attachPendingActions(messages, pendingActions)));
         setConversations((list) => {
           const chat = list.find((c) => c.id === conversationId);
           return chat ? [chat, ...list.filter((c) => c !== chat)] : list; // newest first
@@ -132,15 +152,61 @@ export function useWorkspace() {
         return null;
       }
 
-      const { messages, ...chat } = await api.startConversation(documentId, question);
+      const { messages, pendingActions, ...chat } = await api.startConversation(documentId, question, mode);
       setConversations((list) => [chat, ...list]);
-      setThread(chat.id, () => ({ messages }));
+      setThread(chat.id, () => ({ messages: attachPendingActions(messages, pendingActions) }));
       dropThread(key);
       return chat.id;
     } catch (problem) {
       const failed = { ...waitingReply, content: problem.message, pending: false, error: true };
       setThread(key, (thread) => finish(thread, [asked, failed]));
       return null;
+    }
+  }
+
+  async function resolveAction(threadKey, actionId, decision) {
+    try {
+      const response =
+        decision === 'confirm'
+          ? await api.confirmAction(actionId)
+          : await api.cancelAction(actionId);
+
+      const nextStatus = response?.status ?? (decision === 'confirm' ? 'confirmed' : 'cancelled');
+      const gradedResult = response?.result ?? null;
+
+      setThread(threadKey, (thread) => ({
+        ...thread,
+        messages: thread.messages.map((msg) =>
+          msg.pendingActions?.length
+            ? {
+                ...msg,
+                pendingActions: msg.pendingActions.map((act) =>
+                  act.id === actionId
+                    ? { ...act, status: nextStatus, gradedResult }
+                    : act,
+                ),
+              }
+            : msg,
+        ),
+      }));
+    } catch (problem) {
+      if (problem.status === 409 || problem.status === 410) {
+        const fallbackStatus = problem.status === 410 ? 'expired' : 'resolved';
+        setThread(threadKey, (thread) => ({
+          ...thread,
+          messages: thread.messages.map((msg) =>
+            msg.pendingActions?.length
+              ? {
+                  ...msg,
+                  pendingActions: msg.pendingActions.map((act) =>
+                    act.id === actionId ? { ...act, status: fallbackStatus } : act,
+                  ),
+                }
+              : msg,
+          ),
+        }));
+      }
+      setError(problem.message);
     }
   }
 
@@ -159,5 +225,6 @@ export function useWorkspace() {
     dropThread,
     loadSummary,
     ask,
+    resolveAction,
   };
 }

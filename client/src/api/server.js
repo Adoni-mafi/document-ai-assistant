@@ -53,11 +53,17 @@ export const deleteDocument = (id) => request(`/api/documents/${id}`, { method: 
 // Conversations
 export const listConversations = () => request('/api/conversations');
 export const getConversation = (id) => request(`/api/conversations/${id}`);
-export const startConversation = (documentId, question) =>
-  request('/api/conversations', { method: 'POST', body: { documentId, question } });
-export const sendMessage = (id, question) =>
-  request(`/api/conversations/${id}/messages`, { method: 'POST', body: { question } });
+export const startConversation = (documentId, question, mode = 'chat') =>
+  request('/api/conversations', { method: 'POST', body: { documentId, question, mode } });
+export const sendMessage = (id, question, mode = 'chat') =>
+  request(`/api/conversations/${id}/messages`, { method: 'POST', body: { question, mode } });
 export const deleteConversation = (id) => request(`/api/conversations/${id}`, { method: 'DELETE' });
+
+// Agent Actions
+export const confirmAction = (actionId) =>
+  request(`/api/actions/${actionId}/confirm`, { method: 'POST' });
+export const cancelAction = (actionId) =>
+  request(`/api/actions/${actionId}/cancel`, { method: 'POST' });
 
 export const getHealth = () => request('/api/health');
 

@@ -53,9 +53,12 @@ export default function ChatPage({ store }) {
     if (id && currentPath.current === from) navigate(`/documents/${id}`);
   }
 
-  async function ask(question) {
+  async function ask(question, agentMode) {
     const from = pathname;
-    const created = await store.ask({ conversationId, documentId }, question);
+    const created = await store.ask(
+      { conversationId, documentId, mode: agentMode ? 'agent' : 'chat' },
+      question,
+    );
     if (created && currentPath.current === from) navigate(`/chats/${created}`, { replace: true });
   }
 
@@ -113,7 +116,13 @@ export default function ChatPage({ store }) {
           <div aria-live="polite">
             {doc && messages.length === 0 && !conversationId && <p className="empty">Ask a question about your document.</p>}
             {thread?.loadError && <p className="error">{thread.loadError}</p>}
-            {messages.map((message) => <Message key={message.id} message={message} />)}
+            {messages.map((message) => (
+              <Message
+                key={message.id}
+                message={message}
+                onResolveAction={(actionId, decision) => store.resolveAction(key, actionId, decision)}
+              />
+            ))}
           </div>
           {deletedDocument && <p className="hint">The document for this chat was deleted, so it can only be read.</p>}
           <div ref={bottom} />

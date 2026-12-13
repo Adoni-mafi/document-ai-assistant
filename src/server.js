@@ -4,6 +4,7 @@ import express from 'express';
 import authRoutes from './routes/auth.js';
 import documentRoutes from './routes/documents.js';
 import conversationRoutes from './routes/conversations.js';
+import actionsRouter from './routes/actions.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { securityHeaders, rateLimit } from './middleware/security.js';
 import { requireUser, checkOrigin } from './middleware/auth.js';
@@ -39,6 +40,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/documents', requireUser, documentRoutes);
 app.use('/api/conversations', requireUser, conversationRoutes);
+app.use('/api/actions', requireUser, actionsRouter);
 
 // React Router handles pages such as /settings in the browser, so reloading
 // one of them must still return index.html

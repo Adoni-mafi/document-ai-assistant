@@ -2,19 +2,27 @@ import { useState } from 'react';
 
 export default function Composer({ disabled, waiting, onSend }) {
   const [question, setQuestion] = useState('');
+  const [agentMode, setAgentMode] = useState(false);
 
   function submit(event) {
-    event.preventDefault(); // do not reload the page
+    event.preventDefault();
     const text = question.trim();
     if (!text || disabled || waiting) return;
     setQuestion('');
-    onSend(text);
+    onSend(text, agentMode);
   }
 
   return (
     <div className="composer">
-      <label className="switch" title="Agent Mode is built in Phase 5">
-        <input type="checkbox" role="switch" disabled /> Agent Mode (coming in Phase 5)
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={agentMode}
+          disabled={disabled}
+          onChange={(event) => setAgentMode(event.target.checked)}
+        />
+        Agent Mode
       </label>
       <form onSubmit={submit}>
         <label htmlFor="question" className="visually-hidden">Your question</label>
@@ -23,7 +31,13 @@ export default function Composer({ disabled, waiting, onSend }) {
           type="text"
           maxLength={500}
           autoComplete="off"
-          placeholder={disabled ? 'Upload or select a document first' : 'Ask about your document'}
+          placeholder={
+            disabled
+              ? 'Upload or select a document first'
+              : agentMode
+                ? 'Ask the agent to search, quiz, or save results'
+                : 'Ask about your document'
+          }
           value={question}
           disabled={disabled}
           onChange={(event) => setQuestion(event.target.value)}
