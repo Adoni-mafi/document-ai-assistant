@@ -28,9 +28,15 @@ export default function Sidebar({ store, auth, open, onClose }) {
     <ul className="item-list">
       {items.map((item) => (
         <li key={item.id}>
-          <NavLink to={`/${kind}/${item.id}`} title={nameOf(item)} onClick={onClose}>{nameOf(item)}</NavLink>
-          <button type="button" aria-label={`Delete ${nameOf(item)}`} onClick={() => remove(kind, item.id, nameOf(item))}>
-            ✕
+          <NavLink to={`/${kind}/${item.id}`} title={nameOf(item)} onClick={onClose}>
+            {nameOf(item)}
+          </NavLink>
+          <button
+            type="button"
+            aria-label={`Delete ${nameOf(item)}`}
+            onClick={() => remove(kind, item.id, nameOf(item))}
+          >
+            &times;
           </button>
         </li>
       ))}
@@ -39,8 +45,13 @@ export default function Sidebar({ store, auth, open, onClose }) {
 
   return (
     <aside className={open ? 'sidebar open' : 'sidebar'}>
-      <p className="brand">📄 DocAssist</p>
-      <button type="button" className="new-chat" onClick={newConversation}>+ New conversation</button>
+      <p className="brand">
+        <span className="brand-mark" aria-hidden="true">DA</span>
+        <span>DocAssist</span>
+      </p>
+      <button type="button" className="new-chat" onClick={newConversation}>
+        + New conversation
+      </button>
 
       <h2>Conversation history</h2>
       {conversations.length === 0 && <p className="hint">Your chats are saved here.</p>}
@@ -49,11 +60,15 @@ export default function Sidebar({ store, auth, open, onClose }) {
       <h2>Documents</h2>
       {documents?.length === 0 && <p className="hint">No documents yet.</p>}
       {list('documents', documents ?? [], (doc) => doc.name)}
-      <NavLink to="/" end className="side-link" onClick={onClose}>+ Upload a document</NavLink>
+      <NavLink to="/" end className="side-link" onClick={onClose}>
+        + Upload a document
+      </NavLink>
 
       <div className="sidebar-bottom">
-        <p className="profile" title={auth.user.email}>👤 {auth.user.name}</p>
-        <NavLink to="/settings" className="side-link" onClick={onClose}>Settings</NavLink>
+        <p className="profile" title={auth.user.email}>{auth.user.name}</p>
+        <NavLink to="/settings" className="side-link" onClick={onClose}>
+          Settings
+        </NavLink>
         <button
           type="button"
           className="side-link"

@@ -14,16 +14,24 @@ export default function Composer({ disabled, waiting, onSend }) {
 
   return (
     <div className="composer">
-      <label className="switch">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={agentMode}
-          disabled={disabled}
-          onChange={(event) => setAgentMode(event.target.checked)}
-        />
-        Agent Mode
-      </label>
+      <div className="composer-bar">
+        <label className="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={agentMode}
+            disabled={disabled}
+            onChange={(event) => setAgentMode(event.target.checked)}
+          />
+          <span>Agent Mode</span>
+        </label>
+        <span className="mode-hint">
+          {agentMode
+            ? 'Can run tools & ask confirmation before saving'
+            : 'Grounded Q&A with document citations'}
+        </span>
+      </div>
+
       <form onSubmit={submit}>
         <label htmlFor="question" className="visually-hidden">Your question</label>
         <input
@@ -35,15 +43,15 @@ export default function Composer({ disabled, waiting, onSend }) {
             disabled
               ? 'Upload or select a document first'
               : agentMode
-                ? 'Ask the agent to search, quiz, or save results'
-                : 'Ask about your document'
+                ? 'Ask the agent to search, quiz, or save results...'
+                : 'Ask a question about your document...'
           }
           value={question}
           disabled={disabled}
           onChange={(event) => setQuestion(event.target.value)}
         />
         <button type="submit" disabled={disabled || waiting || !question.trim()}>
-          {waiting ? 'Waiting...' : 'Send'}
+          {waiting ? 'Thinking...' : 'Send'}
         </button>
       </form>
     </div>

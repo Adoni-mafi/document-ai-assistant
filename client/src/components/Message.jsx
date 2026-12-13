@@ -9,7 +9,11 @@ export default function Message({ message, onResolveAction }) {
   const [submittingId, setSubmittingId] = useState(null);
 
   if (role === 'user') {
-    return <div className="message user"><p>{content}</p></div>;
+    return (
+      <div className="message user">
+        <p>{content}</p>
+      </div>
+    );
   }
 
   async function handleAction(actionId, decision) {
@@ -55,7 +59,7 @@ export default function Message({ message, onResolveAction }) {
             return (
               <div key={actionId} className="action-card" role="region" aria-label="Pending action confirmation">
                 <p>
-                  <strong>Pending Action:</strong> {action.tool ?? 'save_quiz_result'}
+                  <strong>Action:</strong> {action.tool ?? 'save_quiz_result'}
                 </p>
                 {action.quizId && <p>Quiz ID: {action.quizId}</p>}
                 {action.gradedResult && (
@@ -75,6 +79,7 @@ export default function Message({ message, onResolveAction }) {
                     </button>
                     <button
                       type="button"
+                      className="secondary"
                       disabled={isSubmitting}
                       onClick={() => handleAction(actionId, 'cancel')}
                     >
