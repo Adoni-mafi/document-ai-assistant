@@ -5,7 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "test": "node --test",
-    "start": "node --env-file=.env src/server.js",
+    "start": "node src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
     "client": "npm --prefix client run dev",
     "build": "npm --prefix client install --include=dev && npm --prefix client run build",
