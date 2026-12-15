@@ -11,8 +11,8 @@ import { requireUser, checkOrigin } from './middleware/auth.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// 127.0.0.1 means only this computer can connect. A host may need 0.0.0.0.
-const HOST = process.env.HOST || '127.0.0.1';
+// 0.0.0.0 allows Railway's proxy and external traffic to reach the container.
+const HOST = process.env.HOST || '0.0.0.0';
 const reactFolder = path.join(import.meta.dirname, '..', 'client', 'dist');
 const hasReactBuild = existsSync(path.join(reactFolder, 'index.html'));
 
@@ -61,5 +61,5 @@ app.listen(PORT, HOST, (error) => {
     process.exit(1);
   }
   const ui = hasReactBuild ? 'with the built React app' : 'API only; run "npm run client" for the interface';
-  console.log(`Server running at http://localhost:${PORT} (${ui})`);
+  console.log(`Server running at http://${HOST}:${PORT} (${ui})`);
 });
