@@ -1,0 +1,147 @@
+// The database design. After changing it, run: npx prisma migrate dev
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions       Session[]
+  documents      Document[]
+  conversations  Conversation[]
+  quizzes        Quiz[]
+  quizResults    QuizResult[]
+  pendingActions PendingAction[]
+}
+
+// One row per logged-in browser. Only a hash of the cookie's token is stored.
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id             String   @id @default(uuid())
+  userId         String
+  name           String
+  type           String
+  size           Int
+  storagePath    String
+  status         String   @default("processing") // processing | ready | failed
+  characters     Int      @default(0)
+  skipped        Int      @default(0)
+  sections       Json // the extracted text: [{ ref, text }]
+  summary        Json?
+  embeddingModel String?
+  embeddingSize  Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks        DocumentChunk[]
+  conversations Conversation[]
+  quizzes       Quiz[]
+
+  @@index([userId])
+}
+
+model DocumentChunk {
+  id         String @id @default(uuid())
+  documentId String
+  position   Int
+  ref        String
+  text       String
+  vector     Bytes? // the embedding, as 32-bit floating point numbers
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, position])
+}
+
+model Conversation {
+  id         String   @id @default(uuid())
+  userId     String
+  documentId String?
+  title      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document       Document?       @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  messages       Message[]
+  pendingActions PendingAction[]
+
+  @@index([userId])
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String
+  role           String // user | assistant
+  mode           String   @default("chat") // chat | agent
+  content        String
+  grounding      String? // document | not_found
+  sources        Json?
+  toolActivity   Json?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// The last three models are used from Phase 5 (the agent)
+model Quiz {
+  id         String   @id @default(uuid())
+  userId     String
+  documentId String?
+  title      String
+  questions  Json
+  createdAt  DateTime @default(now())
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document?    @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  results  QuizResult[]
+}
+
+model QuizResult {
+  id        String   @id @default(uuid())
+  userId    String
+  quizId    String
+  score     Int
+  total     Int
+  answers   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model PendingAction {
+  id             String   @id @default(uuid())
+  userId         String
+  conversationId String
+  tool           String
+  args           Json
+  status         String   @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
